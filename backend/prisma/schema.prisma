@@ -1,0 +1,290 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
+}
+
+enum UserRole {
+  ADMIN
+  WORKER
+  CUSTOMER
+}
+
+enum CustomerClassification {
+  B2B
+  B2C
+}
+
+// Existing tables (unchanged)
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  password  String
+  name      String?
+  role      UserRole @default(ADMIN)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Customer {
+  customerId     Int                    @id @default(autoincrement())
+  firstName      String
+  lastName       String?
+  address1       String?
+  address2       String?
+  phoneNumber    String?                 @unique
+  role           UserRole               @default(CUSTOMER)
+  city           String?
+  pincode        String?
+  classification CustomerClassification
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
+
+  // Relations
+  workerCustomers  WorkerCustomer[]
+  customerProducts CustomerProduct[]
+  customerInventories CustomerInventory[]
+  paymentReceived  PaymentReceived[]
+  bills               Bill[]
+  
+  // Group Relations
+  primaryCustomerGroupId Int?
+  groupMemberships       CustomerGroupMember[]
+}
+
+model Worker {
+  workerId    Int      @id @default(autoincrement())
+  firstName   String
+  lastName    String?
+  role        UserRole @default(WORKER)
+  isActive    Boolean  @default(true)
+  phoneNumber String   @unique
+  password    String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  workerCustomers WorkerCustomer[]
+  workerInventories WorkerInventory[]
+  cashInHands       CashInHand[]
+  groupAssignments  WorkerGroupAssignment[]
+}
+
+model CustomerGroup {
+  id          Int      @id @default(autoincrement())
+  name        String?   // Area Name
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  members     CustomerGroupMember[]
+  assignments WorkerGroupAssignment[]
+}
+
+model CustomerGroupMember {
+  customerGroupId Int
+  customerId      Int
+  fromDate        DateTime      @default(now())
+  thruDate        DateTime?
+  
+  // Relations
+  group           CustomerGroup @relation(fields: [customerGroupId], references: [id], onDelete: Cascade)
+  customer        Customer      @relation(fields: [customerId], references: [customerId], onDelete: Cascade)
+
+  @@unique([customerGroupId, customerId, fromDate])
+}
+
+model WorkerGroupAssignment {
+  workerId        Int
+  customerGroupId Int
+  fromDate        DateTime      @default(now())
+  thruDate        DateTime?
+  
+  // Relations
+  worker          Worker        @relation(fields: [workerId], references: [workerId], onDelete: Cascade)
+  group           CustomerGroup @relation(fields: [customerGroupId], references: [id], onDelete: Cascade)
+
+  @@unique([customerGroupId, workerId, fromDate])
+}
+
+enum store{
+  SANCHI
+  SABORO
+}
+
+// New tables from your image
+model Product {
+  productId           Int      @id @default(autoincrement())
+  productName         String
+  currentProductPrice Decimal  @db.Decimal(10,2)
+  lastProductPrice    Decimal? @db.Decimal(10,2)
+  imageUrl            String?
+  description         String?
+  storeId             store
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  // Relations
+  customerProducts CustomerProduct[]
+  inventories      Inventory[]
+  productDemands ProductDemand[] // Add this relation
+
+}
+
+model WorkerCustomer {
+  id         Int      @id @default(autoincrement())
+  workerId   Int
+  customerId Int    // ✅ MADE OPTIONAL - can be null initially
+  fromDate   DateTime
+  sequenceNumber Int
+  thruDate   DateTime?   // optional for ongoing relation
+
+  // Relations
+  worker   Worker    @relation(fields: [workerId], references: [workerId], onDelete: Cascade)
+  customer Customer? @relation(fields: [customerId], references: [customerId], onDelete: Cascade) // ✅ MADE OPTIONAL
+
+  // ✅ UPDATED: Allow null customerId in unique constraint
+  //@@unique([workerId, customerId])
+}
+
+
+model ProductDemand {
+  demandId    Int      @id @default(autoincrement())
+  productId   Int
+  totalDemand Int      @default(0)
+  date        DateTime
+  
+  // Relations
+  product Product @relation(fields: [productId], references: [productId], onDelete: Cascade)
+  
+  @@unique([productId, date])
+}
+
+model CustomerProduct {
+  id                 Int      @id @default(autoincrement())
+  customerId         Int
+  productId          Int?     // ✅ MADE OPTIONAL - can be null initially
+  fromDate           DateTime
+  thruDate           DateTime?   // optional for ongoing relation
+  quantityAssociated Int      @default(0)
+
+  // Relations
+  customer Customer @relation(fields: [customerId], references: [customerId], onDelete: Cascade)
+  product  Product? @relation(fields: [productId], references: [productId], onDelete: Cascade) // ✅ MADE OPTIONAL
+
+  // ✅ UPDATED: Allow null productId in unique constraint  
+  //@@unique([customerId, productId])
+}
+
+model Inventory {
+  inventoryId          Int      @id @default(autoincrement())
+  productId            Int
+  receivedQuantity     Int?     // ✅ Optional - Admin input when products received
+  remainingQuantity    Int?     // ✅ Optional - End of day remaining (admin input)
+  entryByUserLoginId   String?  // ✅ Optional - Set when admin makes entries
+  lastUpdated          DateTime @default(now()) // ✅ Track when demand was last calculated
+  date                 DateTime @default(now())  // ✅ Daily record date (not nullable)
+
+  // Relations
+  product Product @relation(fields: [productId], references: [productId], onDelete: Cascade)
+  
+  @@unique([productId, date]) // ✅ One inventory record per product per day
+}
+
+model WorkerInventory {
+  id                       Int      @id @default(autoincrement())
+  workerId                 Int
+  inventoryId              Int
+  totalPickedQuantity      Int?     //morningstock 
+  remainingQuantity        Int?     // End of day input
+  date                     DateTime @default(now())
+
+  // Relations
+  worker Worker @relation(fields: [workerId], references: [workerId], onDelete: Cascade)
+  // Note: inventoryId references Inventory table but no direct relation defined to avoid circular dependency
+}
+
+model CustomerInventory {
+  id                Int      @id @default(autoincrement())
+  customerId        Int
+  inventoryId       Int 
+  date              DateTime
+  deliveredQuantity Int 
+  workerId          Int?     //workerId
+  verificationId    Int?
+
+  // Relations
+  customer Customer @relation(fields: [customerId], references: [customerId])
+  // Note: inventoryId references Inventory table but no direct relation defined to avoid circular dependency
+}
+
+model PaymentReceived {
+  id           Int      @id @default(autoincrement())
+  customerId   Int
+  inventoryId  Int
+  bill         Decimal  @db.Decimal(10,2)
+  isCollected  Boolean  @default(false)
+  date         DateTime @default(now())
+  workerId         Int?     //workerId
+
+  // Relations
+  customer Customer @relation(fields: [customerId], references: [customerId], onDelete: Cascade)
+}
+
+model CashInHand {
+  id             Int      @id @default(autoincrement())
+  workerId       Int
+  date           DateTime @default(now())
+  amount         Int
+  actualAmount   Int?     // Add this column for verified amount
+
+  // Relation
+  worker         Worker   @relation(fields: [workerId], references: [workerId])
+}
+
+model VerifiedDelivery {
+  verificationId    Int      
+  workerId          Int
+  customerId        Int
+  inventoryId       Int
+  productName       String
+  deliveredQuantity Int
+  bill              Decimal  @db.Decimal(10,2)
+  isCollected       Boolean
+  billed            Boolean  @default(false) // Add this field
+  verifiedAt        DateTime @default(now())
+  verifiedBy        String
+
+  @@id([verificationId, workerId, customerId, inventoryId])
+  @@unique([workerId, customerId, inventoryId, verificationId])
+}
+
+// Add new Bill model
+model Bill {
+  billId        Int      @id @default(autoincrement())
+  billNumber    String   @unique // Auto-generated bill number
+  customerId    Int
+  startDate     DateTime
+  endDate       DateTime
+  totalAmount   Decimal  @db.Decimal(10,2)
+  deliveryCharges Decimal? @db.Decimal(10,2)
+  isPaid        Boolean  @default(false)
+  paidAt        DateTime?   
+  createdAt     DateTime @default(now())
+  createdBy     String
+  filePath        String?  // Add this field to store PDF file path
+  fileName        String? 
+  
+  // Relations
+  customer      Customer @relation(fields: [customerId], references: [customerId])
+} 
+
+model deliverycharge{
+  id              Int @id @default(autoincrement())
+  charge          Int
+}

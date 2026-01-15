@@ -1,0 +1,55 @@
+name: Deploy to EC2 (Vitran - CI/CD Testing)
+
+on:
+  push:
+    branches:
+      - CI/CD-testing
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.EC2_SSH_KEY }}" | tr -d '\r' > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+
+          ssh-keyscan -H github.com >> ~/.ssh/known_hosts || true
+          # ssh-keyscan -H 52.66.40.101 >> ~/.ssh/known_hosts || true
+          ssh-keyscan -H ${{ secrets.EC2_HOST }} >> ~/.ssh/known_hosts || true
+
+      - name: Deploy on EC2
+        run: |
+          # ssh -i ~/.ssh/id_rsa ubuntu@52.66.40.101 << 'EOF'
+          ssh -i ~/.ssh/id_rsa ubuntu@${{ secrets.EC2_HOST }} << 'EOF'
+
+          set -ex
+
+          APP_DIR=/home/ubuntu/vitran
+
+          echo "Moving to app directory"
+          cd $APP_DIR
+
+          echo "Fixing ownership (Docker side-effects)"
+          sudo chown -R ubuntu:ubuntu $APP_DIR
+
+          echo "Fetching latest code"
+          git fetch origin
+          git reset --hard origin/CI/CD-testing
+
+          # echo "Building containers"
+          # docker-compose build
+
+          # echo "Stopping old containers"
+          # docker-compose down
+
+          # echo "Starting new containers"
+          # docker compose up -d
+
+          echo "Deployment completed"
+          EOF

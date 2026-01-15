@@ -1,0 +1,21 @@
+{
+  "name": "vitran",
+  "private": true,
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+  "dev:backend": "npm --workspace=backend run start:dev",
+  "dev:frontend": "npm --workspace=frontend run dev",
+  "dev": "npm run dev:backend & npm run dev:frontend"
+  },
+  "devDependencies": {
+    "typescript": "^5.0.2"
+  },
+  "dependencies": {
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "react-transliterate": "^1.1.9"
+  }
+}

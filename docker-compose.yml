@@ -1,0 +1,145 @@
+services:
+  # Nginx Reverse Proxy
+  nginx:
+    image: nginx:latest
+    container_name: nginx
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/conf.d:/etc/nginx/conf.d
+      - ./nginx/certbot/www:/var/www/certbot
+      - ./nginx/certbot/conf:/etc/letsencrypt
+    depends_on:
+      - frontend
+      - backend
+    networks:
+      - web
+
+  # Certbot for ACME SSL
+  certbot:
+    image: certbot/certbot
+    container_name: certbot
+    volumes:
+      - ./nginx/certbot/www:/var/www/certbot
+      - ./nginx/certbot/conf:/etc/letsencrypt
+    entrypoint: >
+      sh -c "trap exit TERM;
+      while :; do
+        certbot renew --webroot -w /var/www/certbot --quiet;
+        sleep 12h & wait $${!}; 
+      done"
+    networks:
+      - web
+
+  backend:
+    build: ./backend
+    container_name: backend
+    ports:
+      - "4000:4000"
+    env_file:
+      - ./backend/.env
+    environment:
+      TWILIO_WHATSAPP_FROM: whatsapp:+14155238886
+    volumes:
+      - ./backend/uploads:/app/backend/uploads
+    depends_on:
+      - db
+    networks:
+      - web
+
+  frontend:
+    build: ./frontend
+    container_name: frontend
+    ports:
+      - "3000:3000"
+    env_file:
+      - ./frontend/.env
+    depends_on:
+      - backend
+    networks:
+      - web
+
+  db:
+    image: postgres:15
+    container_name: postgres
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: "Ht5n!2"
+      POSTGRES_DB: appdb
+    ports:
+      - "5432:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    networks:
+      - web
+
+volumes:
+  db_data:
+
+networks:
+  web:
+    driver: bridge
+
+
+
+
+# version: '3.9'
+
+# services:
+#   db:
+#     image: postgres:15
+#     container_name: vitran_postgres
+#     restart: always
+#     environment:
+#       POSTGRES_USER: postgres
+#       POSTGRES_PASSWORD: Ht5n!2
+#       POSTGRES_DB: appdb
+#     ports:
+#       - "5432:5432"
+#     volumes:
+#       - db_data:/var/lib/postgresql/data
+#     networks:
+#       - web
+#     healthcheck:
+#       test: ["CMD-SHELL", "pg_isready -U postgres"]
+#       interval: 10s
+#       timeout: 5s
+#       retries: 5
+
+#   backend:
+#     build: ./backend
+#     container_name: vitran_backend
+#     ports:
+#       - "4000:4000"
+#     env_file:
+#       - ./backend/.env
+#     depends_on:
+#       db:
+#         condition: service_healthy
+#     networks:
+#       - web
+
+
+#   frontend:
+#     build: ./frontend
+#     container_name: vitran_frontend
+#     ports:
+#       - "3000:3000"
+#     env_file:
+#       - ./frontend/.env
+#     depends_on:
+#       - backend
+#     networks:
+#       - web
+    
+
+
+# volumes:
+#   db_data:
+
+# networks:
+#   web:
+#     driver: bridge
