@@ -15,25 +15,30 @@ const HamburgerNavigation: React.FC = () => {
   const pathname = usePathname();
 
   const navItems: NavItem[] = [
-    { 
-      href: '/customer', 
-      label: 'Customers', 
+    {
+      href: '/customer',
+      label: 'Customers',
       icon: '👥',
       description: 'Client relationship management'
     },
-    { 
-      href: 'customer/customer-relations', 
-      label: 'Customer Relations', 
+    {
+      href: 'customer/customer-relations',
+      label: 'Customer Relations',
       icon: '🛍️',
       description: 'Product-customer-worker insights'
     },
-    { 
-      href: '/users', 
-      label: 'User Management', 
+    {
+      href: '/users',
+      label: 'User Management',
       icon: '👤',
       description: 'System administration'
     },
-    
+    {
+      href: '/audit',
+      label: 'Audit & Accounts',
+      icon: '📊',
+      description: 'Financial reporting & tracking'
+    },
   ];
 
   const isActive = (href: string) => pathname === href;
@@ -63,7 +68,7 @@ const HamburgerNavigation: React.FC = () => {
 
       {/* Overlay */}
       {isOpen && (
-        <div 
+        <div
           className="fixed inset-0 bg-blue-900/30 backdrop-blur-sm z-40 transition-all duration-300"
           onClick={() => setIsOpen(false)}
         />
@@ -71,18 +76,18 @@ const HamburgerNavigation: React.FC = () => {
 
       {/* Unified Hamburger + Navigation Container */}
       <div className="fixed top-4 left-4 z-50">
-        <div 
+        <div
           className={`
             relative transition-all duration-500 ease-in-out transform-gpu
-            ${isOpen 
-              ? 'w-80 h-auto min-h-96 max-h-[90vh] bg-gradient-to-br from-white via-blue-50 to-blue-100 rounded-2xl shadow-2xl border border-blue-200' 
+            ${isOpen
+              ? 'w-80 h-auto min-h-96 max-h-[90vh] bg-gradient-to-br from-white via-blue-50 to-blue-100 rounded-2xl shadow-2xl border border-blue-200'
               : 'w-14 h-14 bg-gradient-to-br from-blue-600 to-blue-700 rounded-xl shadow-lg hover:shadow-xl hover:from-blue-500 hover:to-blue-600'
             }
           `}
         >
           {/* Glass effect overlay */}
           <div className="absolute inset-0 bg-gradient-to-br from-white/20 to-blue-200/10 rounded-2xl"></div>
-          
+
           {/* Hamburger Button */}
           <button
             onClick={handleToggle}
@@ -100,8 +105,8 @@ const HamburgerNavigation: React.FC = () => {
                 className={`
                   absolute left-0 block w-full h-0.5 rounded-full
                   transition-all duration-300 ease-in-out
-                  ${isOpen 
-                    ? 'top-1/2 rotate-45 transform -translate-y-1/2 bg-blue-600' 
+                  ${isOpen
+                    ? 'top-1/2 rotate-45 transform -translate-y-1/2 bg-blue-600'
                     : 'top-1 bg-white'
                   }
                 `}
@@ -110,8 +115,8 @@ const HamburgerNavigation: React.FC = () => {
                 className={`
                   absolute left-0 top-1/2 block w-full h-0.5 rounded-full
                   transition-all duration-200 ease-in-out transform -translate-y-1/2
-                  ${isOpen 
-                    ? 'opacity-0 scale-0 bg-blue-600' 
+                  ${isOpen
+                    ? 'opacity-0 scale-0 bg-blue-600'
                     : 'opacity-100 scale-100 bg-white'
                   }
                 `}
@@ -120,8 +125,8 @@ const HamburgerNavigation: React.FC = () => {
                 className={`
                   absolute left-0 block w-full h-0.5 rounded-full
                   transition-all duration-300 ease-in-out
-                  ${isOpen 
-                    ? 'top-1/2 -rotate-45 transform -translate-y-1/2 bg-blue-600' 
+                  ${isOpen
+                    ? 'top-1/2 -rotate-45 transform -translate-y-1/2 bg-blue-600'
                     : 'bottom-1 bg-white'
                   }
                 `}
@@ -130,11 +135,11 @@ const HamburgerNavigation: React.FC = () => {
           </button>
 
           {/* Navigation Content - Expands from the button */}
-          <div 
+          <div
             className={`
               transition-all duration-500 ease-in-out flex flex-col
-              ${isOpen 
-                ? 'opacity-100 transform scale-100 h-auto min-h-96 max-h-[90vh]' 
+              ${isOpen
+                ? 'opacity-100 transform scale-100 h-auto min-h-96 max-h-[90vh]'
                 : 'opacity-0 transform scale-95 pointer-events-none h-0'
               }
             `}
@@ -162,8 +167,8 @@ const HamburgerNavigation: React.FC = () => {
                     onClick={() => handleNavigation(item.href)}
                     className={`
                       group flex items-center space-x-3 px-3 py-2.5 rounded-xl transition-all duration-300
-                      ${isActive(item.href) 
-                        ? 'bg-gradient-to-r from-blue-500 to-blue-600 text-white shadow-lg shadow-blue-500/25 transform scale-105' 
+                      ${isActive(item.href)
+                        ? 'bg-gradient-to-r from-blue-500 to-blue-600 text-white shadow-lg shadow-blue-500/25 transform scale-105'
                         : 'text-blue-700 hover:bg-blue-100 hover:text-blue-800 hover:scale-105'
                       }
                       hover:translate-x-1
@@ -177,8 +182,8 @@ const HamburgerNavigation: React.FC = () => {
                   >
                     <div className={`
                       text-lg p-2 rounded-lg transition-all duration-300
-                      ${isActive(item.href) 
-                        ? 'bg-white/20 shadow-inner' 
+                      ${isActive(item.href)
+                        ? 'bg-white/20 shadow-inner'
                         : 'group-hover:bg-blue-200/50'
                       }
                     `}>

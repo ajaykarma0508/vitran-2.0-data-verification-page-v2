@@ -30,3 +30,24 @@ body {
   margin: 0;
   padding: 0;
 }
+
+@import "react-day-picker/dist/style.css";
+
+.rdp {
+  --rdp-cell-size: 28px;
+  --rdp-accent-color: #4a86e8;
+  --rdp-background-color: #e0eaff;
+  /* Customizing the range selection highlight */
+  margin: 0;
+  font-size: 13px;
+}
+
+.rdp-day_selected,
+.rdp-day_selected:focus-visible,
+.rdp-day_selected:hover {
+  background-color: var(--rdp-accent-color) !important;
+}
+
+.rdp-day_selected:not([disabled]) {
+  font-weight: bold;
+}

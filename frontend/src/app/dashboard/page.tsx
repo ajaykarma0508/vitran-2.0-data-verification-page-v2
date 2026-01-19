@@ -56,6 +56,14 @@ export default function Dashboard() {
       color: 'linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%)'
     },
     {
+      id: 'audit',
+      title: 'Audit &',
+      subtitle: 'Accounts',
+      icon: '📊',
+      route: '/audit',
+      color: 'linear-gradient(135deg, #4f46e5 0%, #312e81 100%)'
+    },
+    {
       id: 'users',
       title: 'Manage',
       subtitle: 'Worker',

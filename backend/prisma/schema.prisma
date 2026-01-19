@@ -288,3 +288,68 @@ model deliverycharge{
   id              Int @id @default(autoincrement())
   charge          Int
 }
+
+// ============================================
+// Audit Feature Models
+// ============================================
+
+model AuditMonth {
+  id                    Int      @id @default(autoincrement())
+  month                 Int      // 1-12
+  year                  Int      // e.g., 2026
+  openingBalance        Decimal  @db.Decimal(10,2)
+  closingBalance        Decimal  @default(0) @db.Decimal(10,2)
+  totalRevenue          Decimal  @default(0) @db.Decimal(10,2)
+  totalCommission       Decimal  @default(0) @db.Decimal(10,2)
+  avgOnlinePayment      Decimal  @default(0) @db.Decimal(10,2)
+  avgCashPayment        Decimal  @default(0) @db.Decimal(10,2)
+  isClosed              Boolean  @default(false)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  // Relations
+  stockReceived         AuditStockReceived[]
+  paymentDetails        AuditPaymentDetail[]
+
+  @@unique([month, year])
+  @@index([month, year])
+}
+
+model AuditStockReceived {
+  id                    Int      @id @default(autoincrement())
+  auditMonthId          Int
+  productName           String   // e.g., "Sanchi Full Cream"
+  date                  DateTime
+  quantityReceived      Int      // Number of packets/units
+  litres                Decimal  @db.Decimal(10,2) // Total litres
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  // Relations
+  auditMonth            AuditMonth @relation(fields: [auditMonthId], references: [id], onDelete: Cascade)
+
+  @@unique([auditMonthId, productName, date])
+  @@index([auditMonthId, date])
+  @@index([auditMonthId, productName])
+}
+
+model AuditPaymentDetail {
+  id                    Int      @id @default(autoincrement())
+  auditMonthId          Int
+  date                  DateTime
+  previousBalance       Decimal  @db.Decimal(10,2)
+  todayBill             Decimal  @db.Decimal(10,2)
+  totalBalance          Decimal  @db.Decimal(10,2)
+  onlinePayment         Decimal  @default(0) @db.Decimal(10,2)
+  cashPayment           Decimal  @default(0) @db.Decimal(10,2)
+  commission            Decimal  @default(0) @db.Decimal(10,2)
+  finalBalance          Decimal  @db.Decimal(10,2)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  // Relations
+  auditMonth            AuditMonth @relation(fields: [auditMonthId], references: [id], onDelete: Cascade)
+
+  @@unique([auditMonthId, date])
+  @@index([auditMonthId, date])
+}

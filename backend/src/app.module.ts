@@ -12,18 +12,32 @@ import { DailyActivityModule } from './dailyactivity/daily-activity.module';
 import { BillModule } from './bill/bill.module';
 import { TwilioModule } from './twilio/twilio.module';
 import { CustomerGroupModule } from './customer-group/customer-group.module';
+import { AuditModule } from './audit/audit.module';
+import { AppController } from './app.controller';
+import { AppService } from './app.service';
+import { ScheduleModule } from '@nestjs/schedule';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
     }),
+    ScheduleModule.forRoot(),
+    PrismaModule,
     AuthModule,
     UsersModule,
-    PrismaModule,
     WorkersModule,
-    CustomerModule, ProductModule, RelationModule, InventoryModule, DailyActivityModule,
-    BillModule, TwilioModule, CustomerGroupModule
+    CustomerModule,
+    ProductModule,
+    RelationModule,
+    InventoryModule,
+    DailyActivityModule,
+    BillModule,
+    TwilioModule,
+    CustomerGroupModule,
+    AuditModule
   ],
+  controllers: [AppController],
+  providers: [AppService],
 })
 export class AppModule { }
